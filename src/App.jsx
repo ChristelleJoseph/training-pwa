@@ -178,7 +178,7 @@ export default function App() {
         />
       )}
 
-      <div className="footer">Built with Claude · christellejoseph@gmail.com</div>
+      <div className="footer">Built with Copilot · christellejoseph@gmail.com</div>
     </div>
   )
 }
