@@ -47,7 +47,31 @@ export default function App() {
 
   function toggleDone(weekIdx, dayIdx, type) {
     const key = `${weekIdx}-${dayIdx}-${type}`
-    setCompleted(prev => ({ ...prev, [key]: !prev[key] }))
+    const wasDone = !!completed[key]
+    setCompleted(prev => {
+      const next = { ...prev, [key]: !prev[key] }
+      // After completing, check if this finishes the week → confetti
+      if (!wasDone) {
+        queueMicrotask(() => maybeCelebrate(weekIdx, next))
+      }
+      return next
+    })
+  }
+
+  const [confettiKey, setConfettiKey] = useState(0)
+  const celebratedRef = useRef(new Set())
+
+  function maybeCelebrate(weekIdx, completedMap) {
+    const w = weeks[weekIdx]
+    let total = 0, done = 0
+    w.days.forEach((d, di) => {
+      if (d.run && !isOff(d.run) && d.run !== 'RACEDAY') { total++; if (completedMap[`${weekIdx}-${di}-run`]) done++ }
+      if (d.lift && !isOff(d.lift)) { total++; if (completedMap[`${weekIdx}-${di}-lift`]) done++ }
+    })
+    if (total > 0 && done === total && !celebratedRef.current.has(weekIdx)) {
+      celebratedRef.current.add(weekIdx)
+      setConfettiKey(k => k + 1)
+    }
   }
 
   function isDone(weekIdx, dayIdx, type) {
@@ -209,6 +233,36 @@ export default function App() {
       )}
 
       <div className="footer">Built with Copilot · Christelle J</div>
+      {confettiKey > 0 && <Confetti key={confettiKey} />}
+    </div>
+  )
+}
+
+function Confetti() {
+  const pieces = Array.from({ length: 60 })
+  return (
+    <div className="confetti" aria-hidden="true">
+      {pieces.map((_, i) => {
+        const left = Math.random() * 100
+        const delay = Math.random() * 0.4
+        const duration = 2.4 + Math.random() * 1.2
+        const rotate = Math.random() * 360
+        const colors = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa', '#f472b6']
+        const bg = colors[i % colors.length]
+        return (
+          <span
+            key={i}
+            className="confetti-piece"
+            style={{
+              left: `${left}%`,
+              background: bg,
+              animationDelay: `${delay}s`,
+              animationDuration: `${duration}s`,
+              transform: `rotate(${rotate}deg)`,
+            }}
+          />
+        )
+      })}
     </div>
   )
 }
