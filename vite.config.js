@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon.svg'],
       manifest: {
-        name: 'My Training Plan',
+        name: 'Training Plan',
         short_name: 'Training',
         description: '13-week hybrid training plan',
         theme_color: '#1F3864',
