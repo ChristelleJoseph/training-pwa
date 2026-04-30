@@ -1,20 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
-import { weeks, getWeekDates, getDayDate, DAYS, START_DATE } from './data/weeks'
+import { weeks } from './data/weeks'
 import WeekView from './components/WeekView'
 import DayModal from './components/DayModal'
 import OverviewBar from './components/OverviewBar'
 import StatsBar from './components/StatsBar'
 import EditWorkoutModal from './components/EditWorkoutModal'
 
-function getCurrentWeekIndex() {
-  const today = new Date()
-  const diffMs = today - START_DATE
-  const diffWeeks = Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000))
-  return Math.max(0, Math.min(diffWeeks, weeks.length - 1))
-}
-
 export default function App() {
-  const [activeWeek, setActiveWeek] = useState(getCurrentWeekIndex)
+  const [activeWeek, setActiveWeek] = useState(0)
   const [completed, setCompleted] = useState(() => {
     try { return JSON.parse(localStorage.getItem('completed') || '{}') }
     catch { return {} }
@@ -85,7 +78,6 @@ export default function App() {
   }
 
   const week = weeks[activeWeek]
-  const { label: dateLabel } = getWeekDates(week.n)
 
   // Count total completable workouts for this week
   const totalWorkouts = week.days.reduce((acc, d) => {
@@ -110,7 +102,7 @@ export default function App() {
     <div className="app">
       <header className="header">
         <h1>My Training Plan</h1>
-        <div className="subtitle">13 weeks · Starting May 4, 2026</div>
+        <div className="subtitle">13-week hybrid training plan</div>
       </header>
 
       <StatsBar completed={completed} />
@@ -127,7 +119,6 @@ export default function App() {
           <h2>Week {week.n}</h2>
           <span className="miles">{week.miles}</span>
         </div>
-        <div className="dates">{dateLabel}</div>
         {week.race && <span className="race-badge">⭐ Race week</span>}
         {totalWorkouts > 0 && (
           <div className="week-progress">

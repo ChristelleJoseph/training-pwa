@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
-import { DAYS, getDayDate } from '../data/weeks'
+import { DAYS } from '../data/weeks'
 
 function isOff(txt) { return !txt || txt.toLowerCase().startsWith('off') }
 
 export default function DayModal({ week, weekIdx, dayIdx, isDone, toggleDone, onClose, getEdit, onEditWorkout }) {
   const day = week.days[dayIdx]
-  const date = getDayDate(week.n, dayIdx)
   const runOff = isOff(day.run)
   const liftOff = isOff(day.lift)
   const isRace = day.run === 'RACEDAY'
@@ -33,12 +32,8 @@ export default function DayModal({ week, weekIdx, dayIdx, isDone, toggleDone, on
 
         <div className="modal-header">
           <div>
-            <div className="modal-eyebrow">
-              Week {week.n} · {DAYS[dayIdx]}
-            </div>
-            <div className="modal-title">
-              {date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-            </div>
+            <div className="modal-eyebrow">Workout details</div>
+            <div className="modal-title">Week {week.n} · {DAYS[dayIdx]}</div>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
         </div>

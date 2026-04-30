@@ -1,20 +1,3 @@
-export const START_DATE = new Date(2026, 4, 4) // May 4 2026
-
-export function getWeekDates(weekNum) {
-  const mon = new Date(START_DATE)
-  mon.setDate(START_DATE.getDate() + (weekNum - 1) * 7)
-  const sun = new Date(mon)
-  sun.setDate(mon.getDate() + 6)
-  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  return { mon, sun, label: `${fmt(mon)} – ${fmt(sun)}, 2026` }
-}
-
-export function getDayDate(weekNum, dayIndex) {
-  const mon = new Date(START_DATE)
-  mon.setDate(START_DATE.getDate() + (weekNum - 1) * 7 + dayIndex)
-  return mon
-}
-
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 export const weeks = [

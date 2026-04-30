@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { DAYS, getDayDate } from '../data/weeks'
+import { DAYS } from '../data/weeks'
 
 export default function EditWorkoutModal({
   week,
@@ -12,7 +12,6 @@ export default function EditWorkoutModal({
   onReset,
   onClose,
 }) {
-  const date = getDayDate(week.n, dayIdx)
   const [text, setText] = useState(currentEdit?.text ?? originalText ?? '')
   const [notes, setNotes] = useState(currentEdit?.notes ?? '')
   const textareaRef = useRef(null)
@@ -68,9 +67,6 @@ export default function EditWorkoutModal({
               ✏️ Edit · Week {week.n} · {DAYS[dayIdx]}
             </div>
             <div className="modal-title">{typeLabel}</div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-              {date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-            </div>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
         </div>

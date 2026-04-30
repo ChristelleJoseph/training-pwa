@@ -1,34 +1,21 @@
-import { getDayDate, DAYS } from '../data/weeks'
+import { DAYS } from '../data/weeks'
 
 function isOff(txt) { return !txt || txt.toLowerCase().startsWith('off') }
 function isRace(txt) { return txt === 'RACEDAY' }
-
-const TODAY = new Date()
-TODAY.setHours(0, 0, 0, 0)
 
 export default function WeekView({ week, weekIdx, isDone, toggleDone, onOpenDay, onEditWorkout, getEdit }) {
   return (
     <div className="days">
       {week.days.map((day, di) => {
-        const date = getDayDate(week.n, di)
-        const isToday = date.toDateString() === TODAY.toDateString()
-        const isPast = date < TODAY
-
         const runOff = isOff(day.run)
         const liftOff = isOff(day.lift)
         const raceDay = isRace(day.run)
         const bothOff = runOff && liftOff
 
-        const dayClass = [
-          'day',
-          isToday && 'today',
-          isPast && !isToday && 'past',
-        ].filter(Boolean).join(' ')
-
         return (
           <div
             key={`${weekIdx}-${di}`}
-            className={dayClass}
+            className="day"
             style={{ animationDelay: `${di * 40}ms` }}
           >
             <div
@@ -39,13 +26,7 @@ export default function WeekView({ week, weekIdx, isDone, toggleDone, onOpenDay,
               onKeyDown={(e) => { if (e.key === 'Enter') onOpenDay(di) }}
             >
               <div>
-                <div className="day-name">
-                  {DAYS[di]}
-                  {isToday && <span className="today-pill">Today</span>}
-                </div>
-                <div className="day-date">
-                  {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                </div>
+                <div className="day-name">{DAYS[di]}</div>
               </div>
               <span className="day-chevron">›</span>
             </div>
