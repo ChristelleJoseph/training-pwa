@@ -18,6 +18,24 @@ export default function App() {
   })
   const [modal, setModal] = useState(null) // { weekIdx, dayIdx }
   const [editTarget, setEditTarget] = useState(null) // { weekIdx, dayIdx, type }
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'pastel') return saved
+    // First visit: default to system preference
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme)
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
+  const themeOrder = ['light', 'dark', 'pastel']
+  const themeIcon = { light: '☀️', dark: '🌙', pastel: '🌸' }
+  function cycleTheme() {
+    const i = themeOrder.indexOf(theme)
+    setTheme(themeOrder[(i + 1) % themeOrder.length])
+  }
 
   useEffect(() => {
     localStorage.setItem('completed', JSON.stringify(completed))
@@ -101,8 +119,20 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Training Plan</h1>
-        <div className="subtitle">13-week hybrid training plan</div>
+        <div className="header-row">
+          <div>
+            <h1>Training Plan</h1>
+            <div className="subtitle">13-week hybrid training plan</div>
+          </div>
+          <button
+            className="theme-toggle"
+            onClick={cycleTheme}
+            aria-label={`Theme: ${theme}. Tap to change.`}
+            title={`Theme: ${theme}`}
+          >
+            {themeIcon[theme]}
+          </button>
+        </div>
       </header>
 
       <StatsBar completed={completed} />
