@@ -1,0 +1,197 @@
+import { useState, useEffect, useRef } from 'react'
+import { weeks, getWeekDates, getDayDate, DAYS, START_DATE } from './data/weeks'
+import WeekView from './components/WeekView'
+import DayModal from './components/DayModal'
+import OverviewBar from './components/OverviewBar'
+import StatsBar from './components/StatsBar'
+import EditWorkoutModal from './components/EditWorkoutModal'
+
+function getCurrentWeekIndex() {
+  const today = new Date()
+  const diffMs = today - START_DATE
+  const diffWeeks = Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000))
+  return Math.max(0, Math.min(diffWeeks, weeks.length - 1))
+}
+
+export default function App() {
+  const [activeWeek, setActiveWeek] = useState(getCurrentWeekIndex)
+  const [completed, setCompleted] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('completed') || '{}') }
+    catch { return {} }
+  })
+  const [workoutEdits, setWorkoutEdits] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('workoutEdits') || '{}') }
+    catch { return {} }
+  })
+  const [modal, setModal] = useState(null) // { weekIdx, dayIdx }
+  const [editTarget, setEditTarget] = useState(null) // { weekIdx, dayIdx, type }
+
+  useEffect(() => {
+    localStorage.setItem('completed', JSON.stringify(completed))
+  }, [completed])
+
+  useEffect(() => {
+    localStorage.setItem('workoutEdits', JSON.stringify(workoutEdits))
+  }, [workoutEdits])
+
+  function toggleDone(weekIdx, dayIdx, type) {
+    const key = `${weekIdx}-${dayIdx}-${type}`
+    setCompleted(prev => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  function isDone(weekIdx, dayIdx, type) {
+    return !!completed[`${weekIdx}-${dayIdx}-${type}`]
+  }
+
+  function getEdit(weekIdx, dayIdx, type) {
+    return workoutEdits[`${weekIdx}-${dayIdx}-${type}`] || null
+  }
+
+  function saveEdit(weekIdx, dayIdx, type, value) {
+    const key = `${weekIdx}-${dayIdx}-${type}`
+    setWorkoutEdits(prev => ({ ...prev, [key]: value }))
+  }
+
+  function resetEdit(weekIdx, dayIdx, type) {
+    const key = `${weekIdx}-${dayIdx}-${type}`
+    setWorkoutEdits(prev => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  function openEditModal(weekIdx, dayIdx, type) {
+    setEditTarget({ weekIdx, dayIdx, type })
+  }
+
+  // Swipe navigation
+  const touchStartX = useRef(null)
+  const touchStartY = useRef(null)
+  function handleTouchStart(e) {
+    touchStartX.current = e.touches[0].clientX
+    touchStartY.current = e.touches[0].clientY
+  }
+  function handleTouchEnd(e) {
+    if (touchStartX.current == null) return
+    const dx = e.changedTouches[0].clientX - touchStartX.current
+    const dy = e.changedTouches[0].clientY - touchStartY.current
+    touchStartX.current = null
+    touchStartY.current = null
+    // Require horizontal dominance and minimum distance
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    if (dx < 0 && activeWeek < weeks.length - 1) setActiveWeek(activeWeek + 1)
+    else if (dx > 0 && activeWeek > 0) setActiveWeek(activeWeek - 1)
+  }
+
+  const week = weeks[activeWeek]
+  const { label: dateLabel } = getWeekDates(week.n)
+
+  // Count total completable workouts for this week
+  const totalWorkouts = week.days.reduce((acc, d) => {
+    if (d.run && !isOff(d.run) && d.run !== 'RACEDAY') acc++
+    if (d.lift && !isOff(d.lift)) acc++
+    return acc
+  }, 0)
+  const doneWorkouts = week.days.reduce((acc, d, di) => {
+    if (d.run && !isOff(d.run) && d.run !== 'RACEDAY' && isDone(activeWeek, di, 'run')) acc++
+    if (d.lift && !isOff(d.lift) && isDone(activeWeek, di, 'lift')) acc++
+    return acc
+  }, 0)
+
+  // For edit modal — get original text from base data
+  let editOriginal = ''
+  if (editTarget) {
+    const baseDay = weeks[editTarget.weekIdx].days[editTarget.dayIdx]
+    editOriginal = editTarget.type === 'run' ? baseDay.run : baseDay.lift
+  }
+
+  return (
+    <div className="app">
+      <header className="header">
+        <h1>My Training Plan</h1>
+        <div className="subtitle">13 weeks · Starting May 4, 2026</div>
+      </header>
+
+      <StatsBar completed={completed} />
+
+      <OverviewBar
+        weeks={weeks}
+        activeWeek={activeWeek}
+        setActiveWeek={setActiveWeek}
+        completed={completed}
+      />
+
+      <div className="week-info">
+        <div className="row">
+          <h2>Week {week.n}</h2>
+          <span className="miles">{week.miles}</span>
+        </div>
+        <div className="dates">{dateLabel}</div>
+        {week.race && <span className="race-badge">⭐ Race week</span>}
+        {totalWorkouts > 0 && (
+          <div className="week-progress">
+            <div className="week-progress-row">
+              <span>Week progress</span>
+              <span>{doneWorkouts} / {totalWorkouts} workouts</span>
+            </div>
+            <div className="progress-bar">
+              <div
+                className="progress-fill"
+                style={{ width: `${totalWorkouts ? (doneWorkouts / totalWorkouts) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        <WeekView
+          key={activeWeek}
+          week={week}
+          weekIdx={activeWeek}
+          isDone={isDone}
+          toggleDone={toggleDone}
+          onOpenDay={(dayIdx) => setModal({ weekIdx: activeWeek, dayIdx })}
+          onEditWorkout={openEditModal}
+          getEdit={getEdit}
+        />
+      </div>
+
+      <div className="swipe-hint">← swipe to change weeks →</div>
+
+      {modal && (
+        <DayModal
+          week={weeks[modal.weekIdx]}
+          weekIdx={modal.weekIdx}
+          dayIdx={modal.dayIdx}
+          isDone={isDone}
+          toggleDone={toggleDone}
+          onClose={() => setModal(null)}
+          getEdit={getEdit}
+          onEditWorkout={openEditModal}
+        />
+      )}
+
+      {editTarget && (
+        <EditWorkoutModal
+          week={weeks[editTarget.weekIdx]}
+          weekIdx={editTarget.weekIdx}
+          dayIdx={editTarget.dayIdx}
+          type={editTarget.type}
+          originalText={editOriginal}
+          currentEdit={getEdit(editTarget.weekIdx, editTarget.dayIdx, editTarget.type)}
+          onSave={(value) => saveEdit(editTarget.weekIdx, editTarget.dayIdx, editTarget.type, value)}
+          onReset={() => resetEdit(editTarget.weekIdx, editTarget.dayIdx, editTarget.type)}
+          onClose={() => setEditTarget(null)}
+        />
+      )}
+
+      <div className="footer">Built with Claude · christellejoseph@gmail.com</div>
+    </div>
+  )
+}
+
+function isOff(txt) {
+  return !txt || txt.toLowerCase().startsWith('off')
+}
