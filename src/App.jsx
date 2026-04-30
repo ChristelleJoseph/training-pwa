@@ -101,7 +101,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>My Training Plan</h1>
+        <h1>Training Plan</h1>
         <div className="subtitle">13-week hybrid training plan</div>
       </header>
 
