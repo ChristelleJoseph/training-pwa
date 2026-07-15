@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { weeks } from './data/weeks'
 import WeekView from './components/WeekView'
 import DayModal from './components/DayModal'
@@ -234,6 +235,7 @@ export default function App() {
 
       <div className="footer">Built with Copilot · Christelle J</div>
       {confettiKey > 0 && <Confetti key={confettiKey} />}
+      <SpeedInsights />
     </div>
   )
 }
